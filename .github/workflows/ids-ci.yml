@@ -1,0 +1,33 @@
+name: Network IDS Security CI
+
+on: [push]
+
+jobs:
+  verify-ids:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Bandit SAST
+        run: pip install bandit
+
+      - name: Run Security Scan
+        run: bandit -r ids_sniffer.py
+
+      - name: Unit Test Packet Parsing & Port Scan Alert
+        run: |
+          python3 -c '
+          import ids_sniffer
+          ids_sniffer.detect_port_scan("10.0.0.99", 21)
+          ids_sniffer.detect_port_scan("10.0.0.99", 22)
+          ids_sniffer.detect_port_scan("10.0.0.99", 23)
+          ids_sniffer.detect_port_scan("10.0.0.99", 80)
+          ids_sniffer.detect_port_scan("10.0.0.99", 443)
+          ' | grep -q "IDS ALERT"
